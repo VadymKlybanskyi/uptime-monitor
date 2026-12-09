@@ -7,8 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Monitor
-from app.schemas.monitor import MonitorCreate, MonitorResponse
-
+from app.schemas.monitor import MonitorCreate, MonitorResponse, MonitorUpdate
 
 app = FastAPI(title="Uptime Monitor API")
 
@@ -94,6 +93,51 @@ def get_monitor(
             status_code=404,
             detail="Monitor not found",
         )
+
+    return monitor
+
+
+@app.patch(
+    "/monitors/{monitor_id}",
+    response_model=MonitorResponse,
+)
+def update_monitor(
+    monitor_id: int,
+    monitor_data: MonitorUpdate,
+    db: Session = Depends(get_db),
+):
+    monitor = db.query(Monitor).filter(
+        Monitor.id == monitor_id
+    ).first()
+
+    if monitor is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Monitor not found",
+        )
+
+    update_data = monitor_data.model_dump(exclude_unset=True)
+
+    if not update_data:
+        raise HTTPException(
+            status_code=400,
+            detail="No fields provided for update",
+        )
+
+    for field, value in update_data.items():
+        if value is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{field} cannot be null",
+            )
+
+        if field == "url":
+            value = str(value)
+
+        setattr(monitor, field, value)
+
+    db.commit()
+    db.refresh(monitor)
 
     return monitor
 
