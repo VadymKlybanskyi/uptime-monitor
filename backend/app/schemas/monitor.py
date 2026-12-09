@@ -18,3 +18,19 @@ class MonitorResponse(BaseModel):
     check_interval: int
     is_active: bool
     created_at: datetime
+
+class MonitorUpdate(BaseModel):
+    name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=255,
+    )
+
+    url: HttpUrl | None = None
+
+    check_interval: int | None = Field(
+        default=None,
+        ge=60,
+    )
+
+    is_active: bool | None = None
